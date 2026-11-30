@@ -161,6 +161,10 @@ a {
 }
 
 .month-label {
+  /* stays in view while any of its month's spines are, since the shelf opens scrolled to the newest */
+  position: sticky;
+  left: 0;
+  align-self: flex-start;
   margin-top: 0.5rem;
   font-size: 0.8125rem;
   color: var(--muted);
