@@ -79,6 +79,13 @@ function syncSort() {
 
 function renderIntro() {
   const items = data.items;
+  const synced = prettyDate(data.vault.date.slice(0, 10));
+  $("#foot").textContent = `Pulled from Ashar’s Obsidian vault, last synced ${synced}.`;
+  // an empty shelf (ALLOW_EMPTY_SHELF=1) has no months to tally
+  if (!items.length) {
+    $("#lede").textContent = "Nothing on the shelf right now.";
+    return;
+  }
   const oldest = items[items.length - 1]?.created;
   const latestMonth = monthKey(items[0]?.created || "");
   const recent = items.filter((n) => monthKey(n.created) === latestMonth).length;
@@ -91,11 +98,9 @@ function renderIntro() {
     const last = y === now.getFullYear() ? MONTHS[m - 1] : monthName(latestMonth);
     tally = `Nothing new yet in ${monthName(thisMonth)}; ${recent} saved in ${last}.`;
   }
-  const synced = prettyDate(data.vault.date.slice(0, 10));
   $("#lede").textContent =
     `${items.length} pages saved from the web since ${oldest ? monthName(monthKey(oldest)) : "the start"} — ` +
     `essays, tools, docs and the odd curiosity. ${tally}`;
-  $("#foot").textContent = `Pulled from Ashar’s Obsidian vault, last synced ${synced}.`;
 }
 
 function renderShelf() {
@@ -202,7 +207,9 @@ function apply() {
           <ul class="entries">${list.map(entry).join("")}</ul></section>`
         )
         .join("")
-    : `<p class="empty">Nothing matches that. Try a broader search or clear the filters.</p>`;
+    : data.items.length
+      ? `<p class="empty">Nothing matches that. Try a broader search or clear the filters.</p>`
+      : `<p class="empty">No clippings to show right now.</p>`;
 
   const filters = [
     state.cat && catLabel[state.cat],
