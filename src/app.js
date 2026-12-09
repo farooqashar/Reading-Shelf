@@ -214,7 +214,7 @@ function apply() {
   const filters = [
     state.cat && catLabel[state.cat],
     state.tag && `#${state.tag}`,
-    state.q && `“${state.q}”`,
+    state.q && `“${$("#q").value.trim()}”`,
   ].filter(Boolean);
   $("#status").innerHTML = filters.length
     ? `Showing ${shown.length} of ${data.items.length} for ${filters.map(esc).join(" + ")}. <button type="button" id="clear">Clear filters</button>`
