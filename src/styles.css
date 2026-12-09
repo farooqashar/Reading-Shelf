@@ -515,6 +515,23 @@ a {
   text-underline-offset: 2px;
 }
 
+/* Touch screens: give the text-link buttons a ~32px tall hit area. The negative
+   margins cancel the padding, so the text stays where it was; the extra row gap
+   keeps neighbouring tags' hit areas from overlapping. */
+@media (pointer: coarse) {
+  .tags {
+    row-gap: 0.8rem;
+  }
+  .tags button {
+    padding: 0.4rem 0.15rem;
+    margin: -0.4rem -0.15rem;
+  }
+  .status button {
+    padding: 0.4rem 0;
+    margin: -0.4rem 0;
+  }
+}
+
 .empty {
   max-width: var(--measure);
   margin: 3rem 0 0 auto;
