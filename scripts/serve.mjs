@@ -17,10 +17,27 @@ const port = process.env.PORT || 4321;
 
 http
   .createServer((req, res) => {
-    const urlPath = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    let file = path.join(dist, urlPath === "/" ? "index.html" : urlPath);
-    if (!file.startsWith(dist) || !fs.existsSync(file)) file = path.join(dist, "index.html");
-    res.writeHead(200, { "content-type": types[path.extname(file)] || "application/octet-stream" });
-    fs.createReadStream(file).pipe(res);
+    let urlPath;
+    try {
+      urlPath = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    } catch {
+      res.writeHead(400, { "content-type": "text/plain" });
+      return res.end("Bad request");
+    }
+    if (urlPath.includes("\0")) {
+      res.writeHead(400, { "content-type": "text/plain" });
+      return res.end("Bad request");
+    }
+    // Only serve regular files inside dist/ (not dist itself or dist-* siblings); otherwise SPA fallback.
+    let file = path.resolve(dist, "." + urlPath);
+    const inside = file.startsWith(dist + path.sep);
+    if (!inside || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) file = path.join(dist, "index.html");
+    fs.createReadStream(file)
+      .on("open", () => res.writeHead(200, { "content-type": types[path.extname(file)] || "application/octet-stream" }))
+      .on("error", () => {
+        if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" });
+        res.end("Server error");
+      })
+      .pipe(res);
   })
   .listen(port, () => console.log(`Serving dist/ at http://localhost:${port}`));
