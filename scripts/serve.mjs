@@ -24,6 +24,10 @@ http
       res.writeHead(400, { "content-type": "text/plain" });
       return res.end("Bad request");
     }
+    if (urlPath.includes("\0")) {
+      res.writeHead(400, { "content-type": "text/plain" });
+      return res.end("Bad request");
+    }
     // Only serve regular files inside dist/ (not dist itself or dist-* siblings); otherwise SPA fallback.
     let file = path.resolve(dist, "." + urlPath);
     const inside = file.startsWith(dist + path.sep);
