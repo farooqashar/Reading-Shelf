@@ -94,9 +94,22 @@ function domainOf(url) {
   }
 }
 
+// Inline HTML in clipped pages (GitHub READMEs, app pages): drop comments and
+// whole blocks that hold no prose, then any remaining tag.
+const stripTags = (s) =>
+  s
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(script|style|iframe|video|table)\b[\s\S]*?<\/\1\s*>/gi, " ")
+    .replace(/<\/?[a-z][^>]*>/gi, " ");
+
+// Common entities, decoded in one pass so "&amp;lt;" becomes the text "&lt;".
+const ENTITIES = { nbsp: " ", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'", amp: "&" };
+const decodeEntities = (s) => s.replace(/&(nbsp|lt|gt|quot|#39|apos|amp);/g, (_, e) => ENTITIES[e]);
+
 function plainExcerpt(md, max = 220) {
-  const text = md
-    .replace(/```[\s\S]*?```/g, " ")
+  // Tags are stripped again after decoding, so escaped markup ("&lt;div&gt;")
+  // can't come back as a tag.
+  const text = stripTags(decodeEntities(stripTags(md.replace(/```[\s\S]*?```/g, " "))))
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2")
