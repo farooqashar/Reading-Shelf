@@ -94,12 +94,52 @@ function domainOf(url) {
   }
 }
 
+// Inline HTML in clipped pages (GitHub READMEs, app pages): drop comments and
+// whole blocks that hold no prose, then any remaining tag.
+//
+// Blocks are removed with a forward-only scan, so a clipping full of unclosed
+// "<table" or "<!--" can't make the build rescan the rest of the text for each
+// one. An opener with no closer is left for stripTags to remove as a tag.
+const BLOCK_OPEN = /<!--|<(script|style|iframe|video|table)\b/gi;
+function dropBlocks(s) {
+  const lower = s.toLowerCase();
+  const noCloser = new Set();
+  let out = "";
+  let from = 0;
+  BLOCK_OPEN.lastIndex = 0;
+  for (let m; (m = BLOCK_OPEN.exec(s)); ) {
+    const closer = m[1] ? `</${m[1].toLowerCase()}` : "-->";
+    if (noCloser.has(closer)) continue;
+    const at = lower.indexOf(closer, BLOCK_OPEN.lastIndex);
+    if (at === -1) {
+      noCloser.add(closer);
+      continue;
+    }
+    const end = m[1] ? lower.indexOf(">", at) : at + 2;
+    out += s.slice(from, m.index) + " ";
+    from = end === -1 ? s.length : end + 1;
+    BLOCK_OPEN.lastIndex = from;
+  }
+  return out + s.slice(from);
+}
+
+// Whole tags first ([^<>] stops at the next "<", so the scan stays bounded),
+// then unterminated fragments such as "<div", keeping the text after them.
+const stripTags = (s) => s.replace(/<\/?[a-z][^<>]*>/gi, " ").replace(/<\/?[a-z][\w:-]*/gi, " ");
+
+// Common entities, decoded in one pass so "&amp;lt;" becomes the text "&lt;".
+const ENTITIES = { nbsp: " ", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'", amp: "&" };
+const decodeEntities = (s) => s.replace(/&(nbsp|lt|gt|quot|#39|apos|amp);/g, (_, e) => ENTITIES[e]);
+
 function plainExcerpt(md, max = 220) {
-  const text = md
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2")
+  const text = stripTags(
+    decodeEntities(stripTags(dropBlocks(md.replace(/```[\s\S]*?```/g, " "))))
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2"),
+  )
+    // Tags are stripped again after decoding and after links are unwrapped, so
+    // escaped markup ("&lt;div&gt;", "&lt;[abbr](url)&gt;") can't come back as a tag.
     .replace(/^#+\s.*$/gm, " ")
     .replace(/[*_`>#|~-]+/g, " ")
     .replace(/\s+/g, " ")
