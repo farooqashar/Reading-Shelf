@@ -154,9 +154,10 @@ function isExcluded(n) {
   const ex = config.exclude;
   if (n.publish === false) return true;
   if (ex.folders.includes(n.category)) return true;
-  // A domain is excluded if it appears as the host, or anywhere in the link or
-  // title (e.g. an SSL Labs report *about* a private host).
-  const haystack = `${n.url ?? ""} ${n.title}`.toLowerCase();
+  // A domain is excluded if it appears as the host, or anywhere in the link,
+  // title, authors or published description (e.g. an SSL Labs report *about* a
+  // private host, or an excerpt that names it).
+  const haystack = `${n.url ?? ""} ${n.title} ${n.authors.join(" ")} ${n.description}`.toLowerCase();
   if (ex.domains.some((d) => (n.domain && (n.domain === d || n.domain.endsWith("." + d))) || haystack.includes(d.toLowerCase())))
     return true;
   if (ex.titleContains.some((s) => n.title.toLowerCase().includes(s.toLowerCase()))) return true;
