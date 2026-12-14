@@ -220,7 +220,21 @@ function main() {
   // article's date, and a shallow clone gives every file the same time.
   const undated = notExcluded.filter((n) => !n.created);
   for (const n of undated) console.warn(`Skipped ${n.rel}: no valid "created" date`);
-  const kept = notExcluded.filter((n) => n.created);
+  const dated = notExcluded.filter((n) => n.created);
+  // Obsidian saves a page clipped twice as "<Title> 1.md". Keep one copy per
+  // link and created date, preferring the file without the " N" suffix so its
+  // id (and feed GUID) stays the same.
+  const isCopy = (n) => / \d+\.md$/.test(n.rel);
+  const firstByKey = new Map();
+  const duplicates = [];
+  for (const n of [...dated].sort((a, b) => isCopy(a) - isCopy(b) || a.rel.localeCompare(b.rel))) {
+    const key = n.url && `${n.url}|${n.created}`;
+    if (key && firstByKey.has(key)) {
+      console.warn(`Skipped ${n.rel}: duplicate of ${firstByKey.get(key).rel}`);
+      duplicates.push(n);
+    } else if (key) firstByKey.set(key, n);
+  }
+  const kept = dated.filter((n) => !duplicates.includes(n));
 
   const items = kept
     .sort((a, b) => b.created.localeCompare(a.created) || a.title.localeCompare(b.title))
@@ -265,7 +279,7 @@ function main() {
   fs.writeFileSync(path.join(dist, "data.json"), JSON.stringify(data));
   fs.writeFileSync(path.join(dist, "feed.xml"), feed(items, commit.date));
 
-  console.log(`Built ${items.length} clippings (${skipped} excluded, ${undated.length} without a date) from vault ${commit.sha ?? "(local)"} → dist/`);
+  console.log(`Built ${items.length} clippings (${skipped} excluded, ${undated.length} without a date, ${duplicates.length} duplicate) from vault ${commit.sha ?? "(local)"} → dist/`);
 }
 
 main();
