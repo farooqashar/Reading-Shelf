@@ -86,6 +86,23 @@ const excludedTags = config.exclude.tags.map(normTag);
 // excerpt of their text.
 const excerptFallback = config.excerptFallback !== false;
 
+const trackingParam = /^(?:(?:utm|hsa|gad)_|(?:gclid|gbraid|wbraid|gclsrc|fbclid|mc_cid|mc_eid|mkt_tok|_bhlid)$)/i;
+
+function cleanUrl(source) {
+  let url;
+  try {
+    url = new URL(source);
+  } catch {
+    return source;
+  }
+  const params = url.search.slice(1).split("&").filter((param) => {
+    const key = new URLSearchParams(`?${param}`).keys().next().value;
+    return !trackingParam.test(key ?? "");
+  });
+  url.search = params.some(Boolean) ? `?${params.join("&")}` : "";
+  return url.href;
+}
+
 function domainOf(url) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -162,7 +179,7 @@ function parseNote(file, vaultDir) {
   const { data, content } = matter(fs.readFileSync(file, "utf8"));
 
   const title = (data.title || path.basename(file, ".md")).toString().trim();
-  const url = data.source ? String(data.source).trim() : null;
+  const url = data.source ? cleanUrl(String(data.source).trim()) : null;
   const domain = url ? domainOf(url) : null;
   const allTags = toList(data.tags);
   const tags = allTags
